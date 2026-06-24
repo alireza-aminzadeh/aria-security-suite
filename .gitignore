@@ -1,0 +1,10 @@
+/vendor/
+composer.lock
+*.log
+*.zip
+build-svn/
+svn-assets/
+REVIEW-RESPONSE.txt
+wp-security.code-workspace
+aria-security-suite-aria-security-suite-php-*.md
+shieldguard-security-aria-security-suite-php-*.csv

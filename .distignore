@@ -1,0 +1,15 @@
+.git
+.gitignore
+.gitattributes
+.distignore
+phpcs.xml.dist
+composer.lock
+*.zip
+*.csv
+*.log
+*.md
+wp-security.code-workspace
+shieldguard-security-aria-security-suite-php-*.csv
+aria-security-suite-aria-security-suite-php-*.md
+README.md
+openapi/

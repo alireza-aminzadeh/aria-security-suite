@@ -1,0 +1,472 @@
+openapi: 3.0.3
+info:
+  title: ShieldGuard Security API
+  version: 1.0.0
+  description: |
+    Central microservice contract for the WordPress security plugin client.
+
+    **Request signing (all endpoints except health if configured otherwise):**
+    - Headers: `X-Timestamp` (Unix seconds), `X-Site-Id`, `X-Signature` (hex HMAC-SHA256).
+    - Signing input (UTF-8, LF line endings): `{timestamp}\n{METHOD}\n{path}\n{body_sha256_hex}`
+    - `body_sha256_hex` is SHA-256 of the raw request body; use empty string for GET with no body → hash of empty.
+    - Server MUST reject timestamps outside ±300 seconds (replay protection).
+
+servers:
+  - url: https://api.example.com
+    description: Production
+  - url: https://staging-api.example.com
+    description: Staging
+
+paths:
+  /v1/health:
+    get:
+      summary: Heartbeat and service status
+      operationId: healthCheck
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HealthResponse'
+
+  /v1/quota:
+    get:
+      summary: API usage quota for the site
+      operationId: getQuota
+      responses:
+        '200':
+          description: Quota
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/QuotaResponse'
+
+  /v1/waf/check:
+    post:
+      summary: Analyze request metadata for WAF decision
+      operationId: wafCheck
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/WafCheckRequest'
+      responses:
+        '200':
+          description: Decision
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WafCheckResponse'
+
+  /v1/intel/ip:
+    post:
+      summary: IP reputation lookup (AbuseIPDB etc. on server side)
+      operationId: intelIp
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/IntelIpRequest'
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IntelIpResponse'
+
+  /v1/intel/bad-user-agents:
+    get:
+      summary: Bad User-Agent substrings and optional regex rules for edge blocking (cached on client)
+      operationId: badUserAgents
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  patterns:
+                    type: array
+                    items:
+                      type: string
+                  regex:
+                    type: array
+                    items:
+                      type: string
+
+  /v1/security/sql-alert:
+    post:
+      summary: Metadata-only SQL anomaly signal from WordPress query monitor (no raw SQL body)
+      operationId: sqlAlert
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                fingerprint:
+                  type: string
+                length:
+                  type: integer
+      responses:
+        '204':
+          description: Recorded
+
+  /v1/integrity/batch:
+    post:
+      summary: Compare file hashes to known-good references
+      operationId: integrityBatch
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/IntegrityBatchRequest'
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IntegrityBatchResponse'
+
+  /v1/integrity/sandbox:
+    post:
+      summary: Submit suspicious file for sandbox analysis (explicit consent required on client)
+      operationId: integritySandbox
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SandboxRequest'
+      responses:
+        '202':
+          description: Accepted for analysis
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  job_id:
+                    type: string
+                  upload_url:
+                    type: string
+                    description: Pre-signed PUT URL for limited-size sample upload
+
+  /v1/bans:
+    get:
+      summary: Global ban list sync (paginated)
+      operationId: listBans
+      parameters:
+        - in: query
+          name: cursor
+          schema:
+            type: string
+        - in: query
+          name: limit
+          schema:
+            type: integer
+            default: 500
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BanListResponse'
+
+  /v1/bans/report:
+    post:
+      summary: Report abusive IP for global list
+      operationId: reportBan
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BanReportRequest'
+      responses:
+        '204':
+          description: Recorded
+
+  /v1/log/ingest:
+    post:
+      summary: Batch ingest security events for remote logging
+      operationId: logIngest
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LogIngestRequest'
+      responses:
+        '204':
+          description: Accepted
+
+  /v1/2fa/send:
+    post:
+      summary: Send OTP via provider (SMS/email) on server
+      operationId: twoFaSend
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TwoFaSendRequest'
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  challenge_id:
+                    type: string
+
+  /v1/2fa/verify:
+    post:
+      summary: Verify OTP
+      operationId: twoFaVerify
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TwoFaVerifyRequest'
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  valid:
+                    type: boolean
+
+  /v1/reports/threat-map:
+    get:
+      summary: Aggregated geo data for dashboard map
+      operationId: threatMap
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ThreatMapResponse'
+
+  /v1/reports/audit-pdf:
+    post:
+      summary: Generate signed PDF audit (server-side preferred)
+      operationId: auditPdf
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  download_url:
+                    type: string
+                  expires_at:
+                    type: integer
+
+components:
+  schemas:
+    HealthResponse:
+      type: object
+      properties:
+        status:
+          type: string
+          example: ok
+        time:
+          type: string
+          format: date-time
+
+    QuotaResponse:
+      type: object
+      properties:
+        usage:
+          type: integer
+        limit:
+          type: integer
+        reset_at:
+          type: integer
+          description: Unix timestamp
+
+    WafCheckRequest:
+      type: object
+      properties:
+        method:
+          type: string
+        path:
+          type: string
+        query_keys:
+          type: array
+          items:
+            type: string
+        body_length:
+          type: integer
+        user_agent:
+          type: string
+        ip:
+          type: string
+        country:
+          type: string
+
+    WafCheckResponse:
+      type: object
+      properties:
+        action:
+          type: string
+          enum: [allow, challenge, block]
+        score:
+          type: number
+        reasons:
+          type: array
+          items:
+            type: string
+
+    IntelIpRequest:
+      type: object
+      properties:
+        ip:
+          type: string
+
+    IntelIpResponse:
+      type: object
+      properties:
+        score:
+          type: number
+        is_vpn:
+          type: boolean
+        is_proxy:
+          type: boolean
+        is_tor:
+          type: boolean
+        sources:
+          type: array
+          items:
+            type: string
+
+    IntegrityBatchRequest:
+      type: object
+      properties:
+        files:
+          type: array
+          items:
+            type: object
+            properties:
+              path:
+                type: string
+              sha256:
+                type: string
+              component:
+                type: string
+                enum: [core, plugin, theme]
+
+    IntegrityBatchResponse:
+      type: object
+      properties:
+        mismatches:
+          type: array
+          items:
+            type: object
+            properties:
+              path:
+                type: string
+              expected_sha256:
+                type: string
+              status:
+                type: string
+
+    SandboxRequest:
+      type: object
+      properties:
+        path:
+          type: string
+        sha256:
+          type: string
+        upload_url:
+          type: string
+          description: Pre-signed URL for binary upload if applicable
+
+    BanListResponse:
+      type: object
+      properties:
+        bans:
+          type: array
+          items:
+            type: object
+            properties:
+              cidr:
+                type: string
+              ip:
+                type: string
+              expires_at:
+                type: integer
+        next_cursor:
+          type: string
+
+    BanReportRequest:
+      type: object
+      properties:
+        ip:
+          type: string
+        reason:
+          type: string
+        context:
+          type: object
+
+    LogIngestRequest:
+      type: object
+      properties:
+        events:
+          type: array
+          items:
+            type: object
+            properties:
+              ts:
+                type: integer
+              level:
+                type: string
+              type:
+                type: string
+              message:
+                type: string
+              context:
+                type: object
+
+    TwoFaSendRequest:
+      type: object
+      properties:
+        user_id:
+          type: integer
+        channel:
+          type: string
+          enum: [sms, email]
+
+    TwoFaVerifyRequest:
+      type: object
+      properties:
+        challenge_id:
+          type: string
+        code:
+          type: string
+
+    ThreatMapResponse:
+      type: object
+      properties:
+        points:
+          type: array
+          items:
+            type: object
+            properties:
+              lat:
+                type: number
+              lng:
+                type: number
+              weight:
+                type: number

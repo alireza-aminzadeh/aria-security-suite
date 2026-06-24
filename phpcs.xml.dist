@@ -1,0 +1,21 @@
+<?xml version="1.0"?>
+<ruleset name="Aria Security Suite">
+	<description>PHPCS rules for Aria Security Suite WordPress plugin.</description>
+
+	<file>.</file>
+	<exclude-pattern>*/vendor/*</exclude-pattern>
+	<exclude-pattern>*/node_modules/*</exclude-pattern>
+
+	<rule ref="WordPress">
+		<properties>
+			<property name="text_domain" type="array">
+				<element value="aria-security-suite"/>
+			</property>
+			<property name="prefixes" type="array">
+				<element value="ariasesu"/>
+				<element value="ARIASECU"/>
+				<element value="AriaSecuritySuite"/>
+			</property>
+		</properties>
+	</rule>
+</ruleset>
