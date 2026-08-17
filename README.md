@@ -16,7 +16,7 @@
   <a href="https://wordpress.org/plugins/aria-security-suite/"><img src="https://img.shields.io/wordpress/plugin/dt/aria-security-suite?style=for-the-badge&logo=wordpress&logoColor=white" alt="Downloads"></a>
   <a href="https://www.gnu.org/licenses/gpl-2.0.html"><img src="https://img.shields.io/badge/License-GPL%20v2%2B-blue?style=for-the-badge" alt="License GPL v2+"></a>
   <a href="https://www.php.net/"><img src="https://img.shields.io/badge/PHP-%3E%3D7.4-777BB4?style=for-the-badge&logo=php&logoColor=white" alt="PHP 7.4+"></a>
-  <a href="https://wordpress.org/"><img src="https://img.shields.io/badge/WordPress-6.2%2B-21759B?style=for-the-badge&logo=wordpress&logoColor=white" alt="WordPress 6.2+"></a>
+  <a href="https://wordpress.org/"><img src="https://img.shields.io/badge/WordPress-6.2%2B%20·%20tested%207.0-21759B?style=for-the-badge&logo=wordpress&logoColor=white" alt="WordPress 6.2+"></a>
 </p>
 
 <p align="center">
@@ -32,10 +32,10 @@
 
 | | |
 |---|---|
-| **Version** | `1.2.5` |
+| **Version** | `1.3.0` |
 | **Requires** | WordPress 6.2+ · PHP 7.4+ · `openssl` |
 | **License** | [GPL-2.0-or-later](https://www.gnu.org/licenses/gpl-2.0.html) |
-| **Author** | [Alireza Aminazdeh](https://github.com/alireza-aminzadeh) |
+| **Author** | [Alireza Aminzadeh](https://github.com/alireza-aminzadeh) |
 | **Website** | [ariacoder.ir](https://ariacoder.ir/) |
 | **Plugin Directory** | [wordpress.org/plugins/aria-security-suite](https://wordpress.org/plugins/aria-security-suite/) |
 
@@ -47,7 +47,7 @@
 | 🔒 **Privacy First** | No outbound calls until you configure and enable each feature |
 | ⚡ **Zero Performance Penalty** | Heavy scans & log sync run in the background via WP-Cron / Action Scheduler |
 | `</>` **Developer Friendly** | PSR-4 modules, REST API, HMAC-signed client, GPL-licensed |
-| ✅ **WordPress Ready** | Tested up to WordPress 6.7 |
+| ✅ **WordPress Ready** | Tested up to WordPress 7.0 |
 
 ---
 
@@ -69,7 +69,7 @@ flowchart TB
     subgraph Auth["Authentication Layer"]
         HL[Hide Login]
         BF[Brute-Force Protection]
-        TFA[2FA · Magic Link]
+        TFA[TOTP · Magic Link]
         SES[Session Manager]
     end
 
@@ -82,6 +82,7 @@ flowchart TB
 
     subgraph Observe["Monitoring & Alerts"]
         TRF[Live Traffic Monitor]
+        AUD[Audit Log]
         SQL[SQL Query Analyzer]
         WH[Slack · Telegram · Webhooks]
         API[Enterprise API*]
@@ -91,7 +92,7 @@ flowchart TB
     WAF --> HL --> BF
     BF --> HP --> MAL
     MAL --> TRF
-    TRF --> WH
+    TRF --> AUD --> WH
     TRF -.-> API
     WAF -.-> CF
 
@@ -130,30 +131,46 @@ The admin **Security Overview** gives you real-time posture at a glance:
 | Module | Feature | Standalone | Cloud API* |
 |--------|---------|:----------:|:----------:|
 | **Firewall** | Local WAF rules | ✅ | ✅ offload |
+| | IP allow/block lists + custom rules | ✅ | — |
+| | JS challenge page | ✅ | — |
 | | Cloudflare IP ban sync | ✅ | — |
-| | Geo-blocking (24h cache) | ✅ | — |
+| | Geo block / allow list | ✅ | — |
 | | PHP execution blocker (uploads) | ✅ | — |
 | | User-Agent filtering | ✅ | — |
-| | XML-RPC control | ✅ | — |
+| | XML-RPC off / pingback-only | ✅ | — |
+| | Virtual patches | — | ✅ opt-in |
 | **Login** | Hide login page | ✅ | — |
 | | Passwordless (magic link) | ✅ | — |
-| | Two-Factor Authentication | ✅ | ✅ |
-| | Session manager | ✅ | — |
-| | Device fingerprinting | ✅ | — |
+| | TOTP 2FA + backup codes | ✅ | — |
+| | API email 2FA | — | ✅ |
+| | Session manager (all users) | ✅ | — |
+| | Device fingerprinting + login alerts | ✅ | — |
+| | Admin IP allowlist | ✅ | — |
+| | Password policy / HIBP | ✅ | — |
 | | Brute-force protection | ✅ | — |
-| **Scanners** | Heuristic malware scanner | ✅ | — |
+| **Scanners** | Heuristic malware + DB scan | ✅ | — |
+| | Quarantine / restore | ✅ | — |
 | | File integrity monitor | ✅ | — |
+| | WordPress.org checksums | ✅ | — |
 | | Hash scanner | ✅ | ✅ |
 | | Vulnerability scanner | — | ✅ opt-in |
-| **IDS** | Invisible honeypots | ✅ | — |
+| **IDS** | Invisible honeypots (CF7, Gravity, WPForms, Elementor, Woo) | ✅ | — |
 | | Behavioral analysis | ✅ | — |
+| | Endpoint rate limits | ✅ | — |
 | | Global ban sync | — | ✅ |
 | **Monitoring** | Live traffic monitor | ✅ | — |
+| | Admin audit log | ✅ | — |
+| | Weekly email digest | ✅ | — |
+| | Local CSV / HTML export | ✅ | — |
+| | Encrypted local backup | ✅ | — |
 | | SQL query analyzer | ✅ | — |
-| | Log rotation | ✅ | — |
 | | Webhooks (Slack / Telegram) | ✅ | — |
 | | Central reporting | — | ✅ |
-| **Hardening** | Security headers (CSP, HSTS, XFO) | ✅ | — |
+| **Hardening** | File editor, user enum, REST lock | ✅ | — |
+| | Security headers (CSP, HSTS, XFO, Referrer, Permissions) | ✅ | — |
+| | WooCommerce checkout protection | ✅ | — |
+| | Multisite network console | ✅ | — |
+| | WP-CLI (`wp aria`) | ✅ | — |
 | | Crypto vault for secrets | ✅ | — |
 | | Table prefix advisor | ✅ | — |
 
@@ -165,17 +182,16 @@ The admin **Security Overview** gives you real-time posture at a glance:
 
 | Section | Capabilities |
 |---------|-------------|
-| **Dashboard** | Security score, threat overview, connection status |
-| **Firewall** | WAF rules, Cloudflare, geo-blocking, fail modes |
-| **Login Security** | Hide login, 2FA, magic link, sessions, XML-RPC |
-| **Scanners** | Malware scan, integrity, hash & vulnerability checks |
-| **Honeypots** | Registration, comments, login, Contact Form 7 traps |
-| **Traffic Monitor** | Real-time request log with IP, path, status, UA |
-| **Sessions** | Active devices, trusted fingerprint, remote kill |
-| **Logs & Alerts** | SQL analyzer, retention, Slack / Telegram / webhooks |
-| **Settings** | Presets, hardening, performance, headers |
+| **Dashboard** | Security score, local threat list, connection status |
+| **Live Traffic** | Real-time request log with IP, path, status, UA |
+| **WAF & Edge** | Local WAF, IP lists, geo mode, Cloudflare, custom rules |
+| **Login & IDS** | Hide login, TOTP policy, magic link, XML-RPC, password policy |
+| **File Integrity** | Malware scan, checksums, quarantine |
+| **Sessions** | All users' devices, remote kill |
+| **Tools** | CSV/HTML export, local backup, WP-CLI |
+| **Logs & Alerts** | Audit log, digest, Slack / Telegram / webhooks |
+| **Hardening** | File editor, user enum, REST lock, HSTS, headers |
 | **API & Connection** | Base URL, Site ID, Secret Key, health test |
-| **Tools** | MU-loader helper, diagnostics |
 | **Help** | Setup reference & documentation |
 
 ---
@@ -186,9 +202,9 @@ Three presets — configured in seconds via AJAX modal:
 
 | Preset | Best for | Enables |
 |--------|----------|---------|
-| **Basic** | Blogs & small sites | Hide login, brute-force, headers |
-| **Medium** | Business sites | + honeypots, malware scan, traffic log |
-| **Strict** | High-security | + geo-blocking, PHP blocker, full WAF |
+| **Basic** | Blogs & small sites | Local WAF, honeypots, audit log, rate limits, login alerts |
+| **Medium** | Business sites | + hide login, XML-RPC off, scanner, checksums, file editor, user enum |
+| **Strict** | High-security | + REST lock, password policy, quarantine, email digest, HSTS |
 
 ---
 
@@ -251,6 +267,8 @@ Full specification: [`openapi/openapi.yaml`](openapi/openapi.yaml)
 | Cloudflare | Integration enabled + IP ban | Blocked IP addresses | **Off** |
 | ip-api.com | Geo-blocking enabled | Visitor IP (cached 24h) | **Off** |
 | Webhooks | URL configured + event | Alert JSON payload | **Off** |
+| WordPress.org checksums | Checksum verification on | Version / plugin slug | **Off** |
+| Have I Been Pwned | Password policy + HIBP on | SHA-1 prefix only | **Off** |
 
 **Nothing is sent by default.** See [readme.txt](readme.txt) for the full WordPress.org disclosure.
 
@@ -265,12 +283,14 @@ aria-security-suite/
 ├── src/                       # PSR-4 modules
 │   ├── Admin/                 # UI, REST, wizard, security score
 │   ├── Api/                   # HMAC client & signer
-│   ├── Auth/                  # Login, 2FA, sessions
-│   ├── Firewall/              # WAF, geo, Cloudflare
-│   ├── Integrity/             # Scanners, file monitor
-│   ├── Ids/                   # Brute-force, XML-RPC
+│   ├── Auth/                  # Login, TOTP, sessions
+│   ├── Firewall/              # Local WAF, geo, Cloudflare
+│   ├── Hardening/             # WP hardening switches
+│   ├── Integrity/             # Scanners, checksums, quarantine
+│   ├── Ids/                   # Brute-force, XML-RPC, rate limits
 │   ├── Honeypot/              # Form & login traps
-│   ├── Logging/               # Traffic, remote logs
+│   ├── Logging/               # Traffic, audit, remote logs
+│   ├── Cli/                   # WP-CLI commands
 │   └── ...
 ├── assets/                    # Admin & frontend CSS/JS
 ├── extras/                    # MU-loader helper
@@ -293,6 +313,7 @@ wp plugin check aria-security-suite   # WordPress.org Plugin Check
 
 | Version | Highlights |
 |---------|------------|
+| **1.3.0** | Local WAF, TOTP, checksums, quarantine, hardening, audit log, WP-CLI, Multisite · tested up to WP 7.0 |
 | **1.2.5** | Initial WordPress.org release · tested up to WP 6.7 |
 | 1.2.4 | Tested up to WordPress 6.7 |
 | 1.2.3 | Privacy fixes, Plugin Check compliance, external services docs |
@@ -303,14 +324,11 @@ Full changelog: [readme.txt](readme.txt)
 
 ---
 
-## Contributing
+## Maintainer
 
-Issues and pull requests are welcome on [GitHub](https://github.com/alireza-aminzadeh/aria-security-suite).
+This repository is maintained solely by **[Alireza Aminzadeh](https://github.com/alireza-aminzadeh)** ([syeedalireza](https://profiles.wordpress.org/syeedalireza/) on WordPress.org).
 
-1. Fork the repository
-2. Create a feature branch (`git checkout -b feature/my-feature`)
-3. Commit your changes
-4. Push and open a Pull Request
+Issues are welcome on [GitHub](https://github.com/alireza-aminzadeh/aria-security-suite/issues).
 
 ---
 
@@ -345,7 +363,7 @@ Issues and pull requests are welcome on [GitHub](https://github.com/alireza-amin
 
 | | |
 |---|---|
-| **نسخه** | `۱.۲.۵` |
+| **نسخه** | `۱.۳.۰` |
 | **نیازمندی** | وردپرس ۶.۲+ · PHP ۷.۴+ · افزونه `openssl` |
 | **مجوز** | GPL-2.0-or-later |
 | **توسعه‌دهنده** | [علیرضا امین‌زاده](https://github.com/alireza-aminzadeh) |
@@ -404,26 +422,19 @@ flowchart LR
 
 | ماژول | قابلیت | مستقل | API ابری* |
 |-------|--------|:-----:|:---------:|
-| **فایروال** | WAF محلی | ✅ | ✅ |
+| **فایروال** | WAF محلی + قوانین سفارشی | ✅ | ✅ |
+| | لیست Allow/Block و چالش JS | ✅ | — |
 | | همگام‌سازی IP با کلودفلر | ✅ | — |
-| | مسدودسازی جغرافیایی | ✅ | — |
-| | مسدودسازی PHP در uploads | ✅ | — |
+| | مسدودسازی / اجازه جغرافیایی | ✅ | — |
 | **ورود** | مخفی‌سازی wp-login | ✅ | — |
-| | ورود با لینک جادویی | ✅ | — |
-| | ورود دو مرحله‌ای (2FA) | ✅ | ✅ |
-| | مدیریت نشست‌ها | ✅ | — |
-| | محافظت Brute-Force | ✅ | — |
-| **اسکنر** | اسکن بدافزار Heuristic | ✅ | — |
-| | مانیتور یکپارچگی فایل | ✅ | — |
-| | اسکنر هش | ✅ | ✅ |
+| | TOTP مستقل + کد پشتیبان | ✅ | — |
+| | 2FA ایمیلی API | — | ✅ |
+| | نشست همه کاربران + هشدار دستگاه جدید | ✅ | — |
+| **اسکنر** | بدافزار، قرنطینه، checksum وردپرس.org | ✅ | — |
 | | اسکنر آسیب‌پذیری | — | ✅ opt-in |
-| **IDS** | هانی‌پات نامرئی | ✅ | — |
-| | تحلیل رفتاری | ✅ | — |
-| **مانیتورینگ** | ترافیک زنده | ✅ | — |
-| | تحلیلگر SQL | ✅ | — |
-| | وب‌هوک (Slack / تلگرام) | ✅ | — |
-| **سخت‌سازی** | هدرهای امنیتی (CSP, HSTS) | ✅ | — |
-| | Crypto Vault | ✅ | — |
+| **IDS** | هانی‌پات فرم‌ها و ووکامرس | ✅ | — |
+| **مانیتورینگ** | ترافیک زنده، audit، خروجی CSV/HTML | ✅ | — |
+| **سخت‌سازی** | هدرها، REST، شمارش کاربر، Multisite، WP-CLI | ✅ | — |
 
 > `*` API سازمانی اختیاری — امضای HMAC-SHA256. پیش‌فرض: **خاموش**
 
@@ -462,12 +473,14 @@ cp extras/aria-security-suite-mu-loader.php ../mu-plugins/
 | کلودفلر | پس از فعال‌سازی + بن IP | آدرس IP مسدود | **خاموش** |
 | ip-api.com | مسدودسازی جغرافیایی | IP بازدیدکننده (کش ۲۴س) | **خاموش** |
 | وب‌هوک | پس از تنظیم URL | JSON هشدار | **خاموش** |
+| checksum وردپرس.org | پس از فعال‌سازی | نسخه / اسلاگ افزونه | **خاموش** |
+| Have I Been Pwned | سیاست رمز + HIBP | پیشوند SHA-1 | **خاموش** |
 
 ---
 
-## مشارکت
+## نگهدارنده
 
-ایشو و Pull Request در [گیت‌هاب](https://github.com/alireza-aminzadeh/aria-security-suite) خوش‌آمد است.
+این مخزن فقط توسط **[علیرضا امین‌زاده](https://github.com/alireza-aminzadeh)** نگهداری می‌شود. ایشوها در [گیت‌هاب](https://github.com/alireza-aminzadeh/aria-security-suite/issues) پذیرفته می‌شوند.
 
 ---
 
